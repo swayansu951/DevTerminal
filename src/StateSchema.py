@@ -1,0 +1,28 @@
+from pydantic import BaseModel, Field, computed_field
+from typing import TypedDict, List, Dict, Annotated, Any
+from langgraph.graph.message import add_messages
+
+# self-heal states 
+class CodeOutputState(BaseModel):
+    user_input : str = Field(description="Refined intent of the user input")
+    reason : str = Field(description="Mention the reason for the task objective being splited into smaller tasks.")
+    carryout : List[str] = Field(description="breakdown the problem into smaller sub tasks based on the reason to solve the problem.")
+    bugs : List[str] = Field(description="Mention what are the bugs you faced during carryout the smaller sub-tasks.")
+
+class SHAgentInputState(TypedDict):
+    messages : Annotated[Any, add_messages] # saves any kind of inputs (mainly the strings one) and then manage with the reducer
+    query : str
+    code : str
+    details : CodeOutputState
+
+    @computed_field
+    @property
+    def bugs(self) -> List[str]:
+        return self.details.bugs
+
+# git action states
+class GitOutputState(BaseModel):
+    pass
+
+class GAAgentInputState(TypedDict):
+    pass
