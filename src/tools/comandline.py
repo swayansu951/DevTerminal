@@ -1,5 +1,6 @@
 """A json schema for the absolute path and dynamic path for the sandbox tool to use while being invoked by the agent."""
 import json, os, time, shlex
+from langchain_core.tools import tool
 
 def _back_flip(history:list[str]) -> str:
     """handles changing to previous directory"""
@@ -9,7 +10,8 @@ def _back_flip(history:list[str]) -> str:
     return current_dir
 
 # json schema that looks the current file path and redirected path
-def update_sandbox_state(command:str, args:list[str]|None, history:list[str]|None, succcess:bool, error:str|None = None, current_dir:str = "/workspace"):
+@tool
+def prepare_execution_context(command:str, args:list[str]|None, history:list[str]|None, succcess:bool, error:str|None = None, current_dir:str = "/workspace"):
     """A sandbox dynamic path changer, helps to change the sandbox path.
         Args:
             command : carries the original command you want to perform
@@ -45,42 +47,38 @@ def update_sandbox_state(command:str, args:list[str]|None, history:list[str]|Non
     current_dir = resolved_path
     
     CD = {
-        'contents' : content,
-        'state' : {
-            'current' : os.path.normpath(resolved_path),
-            'prev_dir' : os.path.normpath(history[-2]) if len(history) > 1 else os.path.normpath(history[0]), # always takes the previous path [-2], lol.. used [-1]
-            'history' : [os.path.normpath(path) for path in history],
-
-        },
-        'status' : {
-            'success' : succcess,
-            'error' : str(error)
-        },
-
-        'path' : {
-            'relative' : args[-1] if args else ".",
-            'absolute' : resolved_path,
-        },
-        'command' : {
-            'raw' : command,
-            'name' : command_name,
-            'args' : args,
-        },
-        'resolution' : {
-            'input' : args[-1],
-            'absolute' : resolved_path, # not like this, must come from a resolved_path
-            'exists' : os.path.exists(resolved_path),
-        },
-        'details' : {
-            'file_type' : 'code_based',
-            'backtrase' : args[1:],
-            
-            'metadata' : {
-                'name' : command_name.removeprefix('/'),
-                'timestamp' : time.strftime("%Y-%m-%dT%H:%M:%S"),
-                
+            'contents' : content,
+            'state' : {
+                'current' : os.path.normpath(resolved_path),
+                'prev_dir' : os.path.normpath(history[-2]) if len(history) > 1 else os.path.normpath(history[0]), # always takes the previous path [-2], lol.. used [-1]
+                'history' : [os.path.normpath(path) for path in history],
             },
-        },
-    }
+            'status' : {
+                'success' : succcess,
+                'error' : str(error)
+            },
+            'path' : {
+                'relative' : args[-1] if args else ".",
+                'absolute' : resolved_path,
+            },
+            'command' : {
+                'raw' : command,
+                'name' : command_name,
+                'args' : args,
+            },
+            'resolution' : {
+                'input' : args[-1],
+                'absolute' : resolved_path, # not like this, must come from a resolved_path
+                'exists' : os.path.exists(resolved_path),
+            },
+            'details' : {
+                'file_type' : 'code_based',
+                'backtrase' : args[1:],
+                'metadata' : {
+                    'name' : command_name.removeprefix('/'),
+                    'timestamp' : time.strftime("%Y-%m-%dT%H:%M:%S"),
+                },
+            },
+        }
 
     return json.dumps(CD, indent=2)

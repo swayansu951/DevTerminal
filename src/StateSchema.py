@@ -1,6 +1,8 @@
 from pydantic import BaseModel, Field, computed_field
-from typing import TypedDict, List, Dict, Annotated, Any
+from typing import TypedDict, Sequence, List, Dict, Annotated, Any, Literal
 from langgraph.graph.message import add_messages
+from langchain_core.messages import SystemMessage, HumanMessage, ToolMessage, AIMessage, BaseMessage
+
 
 # self-heal states 
 class CodeOutputState(BaseModel):
@@ -11,7 +13,7 @@ class CodeOutputState(BaseModel):
     language : str = Field(description="Mention which language the code is writen, Example: cpp or c or python or javascript or nodejs like that.")
 
 class SHAgentInputState(TypedDict):
-    messages : Annotated[Any, add_messages] # saves any kind of inputs (mainly the strings one) and then manage with the reducer
+    messages : Annotated[Sequence[BaseMessage], add_messages] # saves any kind of inputs (mainly the strings one) and then manage with the reducer
     query : str
     code : str
     details : CodeOutputState

@@ -1,6 +1,25 @@
 import docker
 from langchain_core.tools import tool
 
+# sandbox should return : 
+# {
+#   "success" : T/F,
+#   "exit_code" : 0/1
+#   "stdout" : "....what..ever.."
+#   "stderr" : "error"/None (if none then no need to add "changed_file")
+#   "changed_file" : <current_dir>
+# }
+# combine them in the parent json of commandline.py
+# 
+# Extra we can do add this..
+# {
+#   "container": {
+#     "id": "...",
+#     "name": "...",
+#     "runtime": "docker"
+#   }
+# }
+
 @tool
 def Sandbox_container(command:str, language:str) -> str:
     """Sandbox Container to run and test code.
