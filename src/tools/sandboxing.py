@@ -1,0 +1,27 @@
+import docker
+from langchain_core.tools import tool
+
+@tool
+def Sandbox_container(command:str, language:str) -> str:
+    """Sandbox Container to run and test code.
+        Args:
+            command : the command to be executed
+            language : the coding language to be used, Example : python or java or like that."""
+
+    client = docker.from_env()
+
+    image_map =  {
+        "python" : "python:3.11-slim",
+        "javascript" : "node:20-slim",
+        "typescript" : "node:20-slim",
+        "c" : "gcc:latest", 
+        "cpp" : "gcc:latest", 
+    }
+
+    img = image_map.get(language.lower()) # gets the image accordint to the language it selects.
+
+    try:
+        response = client.containers.run()
+        # add a dynamic 'cd' file path 
+    except Exception as e:
+        return str(e)

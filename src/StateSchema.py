@@ -8,6 +8,7 @@ class CodeOutputState(BaseModel):
     reason : str = Field(description="Mention the reason for the task objective being splited into smaller tasks.")
     carryout : List[str] = Field(description="breakdown the problem into smaller sub tasks based on the reason to solve the problem.")
     bugs : List[str] = Field(description="Mention what are the bugs you faced during carryout the smaller sub-tasks.")
+    language : str = Field(description="Mention which language the code is writen, Example: cpp or c or python or javascript or nodejs like that.")
 
 class SHAgentInputState(TypedDict):
     messages : Annotated[Any, add_messages] # saves any kind of inputs (mainly the strings one) and then manage with the reducer
