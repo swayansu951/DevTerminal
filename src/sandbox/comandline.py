@@ -11,7 +11,7 @@ def _back_flip(history:list[str]) -> str:
 
 # json schema that looks the current file path and redirected path
 @tool
-def prepare_execution_context(command:str, args:list[str]|None, history:list[str]|None, succcess:bool, error:str|None = None, current_dir:str = "/workspace"):
+def prepare_execution_context(command:str, args:list[str]|None, history:list[str]|None, current_dir:str = "/workspace"):
     """A sandbox dynamic path changer, helps to change the sandbox path.
         Args:
             command : carries the original command you want to perform
@@ -41,6 +41,10 @@ def prepare_execution_context(command:str, args:list[str]|None, history:list[str
        
         content.append(args[0])
 
+    elif (command_name == 'ls') and args:
+        target = os.path.join(current_dir, args[-1]) if args else current_dir
+        content = os.listdir(target)
+        
     elif (command_name == 'cd') and (args) and (args[0] == ".."):
         resolved_path = _back_flip(history)
 
@@ -52,10 +56,6 @@ def prepare_execution_context(command:str, args:list[str]|None, history:list[str
                 'current' : os.path.normpath(resolved_path),
                 'prev_dir' : os.path.normpath(history[-2]) if len(history) > 1 else os.path.normpath(history[0]), # always takes the previous path [-2], lol.. used [-1]
                 'history' : [os.path.normpath(path) for path in history],
-            },
-            'status' : {
-                'success' : succcess,
-                'error' : str(error)
             },
             'path' : {
                 'relative' : args[-1] if args else ".",
