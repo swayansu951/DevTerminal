@@ -1,0 +1,9 @@
+.env
+SOAIDEATHON_Smart_Automation_Report.md
+output/
+__pycache__
+memory.db
+.vscode
+.venv
+images
+skills/

@@ -1,10 +1,17 @@
 from pathlib import Path
 import platform
 import tomllib
-from agents.websearch_agent.websearch import WebSearch_agent
+import asyncio
+from ..memory.database import get_db
+from ..memory.memory_db import MemoryDB
+from .agents.EasyAgent.easy_agent import easy_worker
+from .agents.pptAgent.ppt_agent import PPT_AGENT
+from .agents.websearch_agent.websearch import WebSearch_agent
 from textual.app import App, ComposeResult
 from textual.containers import Container, Horizontal, Vertical
 from textual.widgets import Header, Footer, Static, Input, RichLog
+from rich.markdown import Markdown
+from rich.panel import Panel
 from textual.binding import Binding
 from textual import work
 
@@ -83,25 +90,20 @@ Screen {{
     width: 100%;
     background: transparent;
 }}
-#console {{    
-    height: 1fr;
+
+#status {{
+    height: 3;
     margin-top: 1;
-    border: round #00ffff;
-    padding: 1;
-    background: #151515;
+    border: round {UI["secondary"]};
+    padding: 0 1;
+    color: {UI["secondary"]};
+    content-align: center middle;
 }}
 
 #output {{
     height: 30;
     margin-top: 1;
     border: round #00ffff;
-    padding: 1;
-}}
-
-#activity {{
-    height: 0;
-    margin-top: 1;
-    border: round #303b46;
     padding: 1;
 }}
 
@@ -173,6 +175,9 @@ LOGO = r"""
 # ============================================================
 
 class MetamorphCLI(App):
+    def __init__(self, driver_class = None, css_path = None, watch_css = False, ansi_color = None):
+        super().__init__(driver_class, css_path, watch_css, ansi_color)
+        self.temp_memory = []
 
     TITLE = APP["name"]
 
@@ -182,6 +187,8 @@ class MetamorphCLI(App):
 
     AGENT_REGISTERY = {
         "websearch": WebSearch_agent(),
+        "ppt" : PPT_AGENT(),
+        "easy_agent" : easy_worker(),
     }
     CSS = CSS
 
@@ -233,6 +240,11 @@ class MetamorphCLI(App):
             id="commands"
         )
 
+        yield Static(
+            "[yellow]Waiting for a task...[/]",
+            id="status"
+        )
+
         # Permanent agent response
         yield RichLog(
             id="output",
@@ -240,12 +252,6 @@ class MetamorphCLI(App):
             highlight=True
         )
 
-        # Agent activity / working status
-        yield RichLog(
-            id="activity",
-            markup=True,
-            highlight=True
-        )
 
         # ----------------------------------------------------
         # INPUT
@@ -301,33 +307,41 @@ class MetamorphCLI(App):
 
         elif command == "/help":
             self.notify(
-                "Available commands:\n /agents\n /help\n /clear\n /exit"
+                "Available commands:\n /agents\n /help\n /clear\n /exit\n /saveP : permanent save\n /saveT : temporary save\n /deleteP : delete permanent saves\n /showDB : show the content in db",
+                timeout=20
             )
 
         elif command == "/agents":
             self.show_agents()
 
         else:
-            self.handle_agent_request(command)
+            self.run_worker(self.handle_request(command))
 
     # ========================================================
     # COMMANDS
     # ========================================================
 
-    def activity(self, message: str):
-        log = self.query_one("#activity", RichLog)
-        log.write(message)
+    
+    def progress(self, message, style="yellow"):
+        self.call_from_thread(self.set_status, message, style)
+
+    def set_status(self, message: str, style: str = "yellow"):
+        status = self.query_one("#status", Static)
+        status.update(f"[{style}]{message}[/]")
+
+    def append_output(self, message: str, style: str = "white"):
+        output = self.query_one("#output", RichLog)
+        md = Markdown(message)
+        panel = Panel(md, style=style)
+        output.write(panel)
 
     def show_status(self, message):
-        console = self.query_one("#console", RichLog)
-        console.clear()
-        console.write(message)
-
-    def clear_activity(self):
-        log = self.query_one("#activity", RichLog)
-        log.clear()
+        self.set_status(message, "cyan")
 
     def clear_screen(self):
+        output = self.query_one("#output", RichLog)
+        output.clear()
+        self.set_status("Waiting for a task...", "yellow")
         self.notify("Terminal cleared.")
 
     def show_agents(self):
@@ -337,40 +351,112 @@ class MetamorphCLI(App):
             for name, description in AGENTS.items()
         )
 
-        self.notify(agents)
+        self.notify("\n" + agents, timeout=10)
 
-    @work
+    @work(thread=True)
     async def agent_run(self, agent, prompt):
-        
+
         try:
-            activity = self.query_one("#activity", RichLog)
-            output = self.query_one("#output", RichLog)
+            # lets see what happens....
+            async for event in agent.astream_events({"messages": [{"role": "user", "content": prompt}]}):
+                if event["event"] == "on_chain_start":
+                    self.progress("Processing...", "yellow")
 
-            activity.clear()
+                elif event['event'] == "on_llm_start":
+                    self.progress("Getting things up...", "cyan")        
 
-            activity.write("[cyan]🤖 /websearch is working...[/]")
-            activity.write("[yellow]🔎 Searching the web...[/]")
+                elif event["event"] == "on_tool_start":
+                    tool_name = event["name"]
+                    self.progress(f"Calling tool: {tool_name}", "magenta")
 
-            result = await agent.ainvoke({"messages" : [{'role' : 'user', 'content' : prompt}]})
+                elif event["event"] == "on_chain_end":
+                    self.progress("Preparing notes...", "green")
+                    response = event["data"]["output"]
 
-            activity.write("[green]✓ Search completed[/]")
-            activity.write("[cyan]✨ Preparing response...[/]")
+            if response:
+                result = response['messages'][-1]
+                text = result.content[-1]['text']
 
-            response = result["messages"][-1]
-            if isinstance(response.content, str):
-                text = response.content
-            else:
-                text = response.content[-1]["text"]
-            # THIS is what puts the answer in the response box
-            output.write(text)
+            self.temp_memory.append({"ai_message" : text, 'user_message' : prompt})
+            # MemoryDB.memory_checkpoint(self, self.temp_memory)
 
-            activity.write("[green]✓ Done[/]")
+            self.call_from_thread(self.set_status, "Completed", "green")
+            self.call_from_thread(self.append_output, f"\n\n{text}", "cyan")
 
         except Exception as e:
-            output = self.query_one("#output", RichLog)
-            output.write(f"[red]Agent Error:[/] {e}")
+            self.call_from_thread(self.set_status, "Failed", "red")
+            self.call_from_thread(self.append_output, f"\n[red]Agent Error:[/] {e}", "red")
 
-    def handle_agent_request(self, message):
+    @work(thread=True)
+    async def ppt_agent_run(self, agent, prompt):
+
+        try:
+            # lets see what happens....
+            async for event in agent.astream_events({"messages": [{"role": "user", "content": prompt}]}):
+                if event["event"] == "on_chain_start":
+                    self.progress("Processing...", "yellow")
+
+                elif event['event'] == "on_llm_start":
+                    self.progress("Getting things up...", "cyan")        
+
+                elif event["event"] == "on_tool_start":
+                    tool_name = event["name"]
+                    self.progress(f"Calling tool: {tool_name}", "magenta")
+
+                elif event["event"] == "on_chain_end":
+                    self.progress("Preparing notes...", "green")
+                    response = event["data"]["output"]
+
+            if response:
+                result = response['messages'][-1]
+                text = result.content[-1]['text']
+                
+            self.temp_memory.append({"ai_message" : text, 'user_message' : prompt})
+            # MemoryDB.memory_checkpoint(self, self.temp_memory)
+
+            self.call_from_thread(self.set_status, "Completed", "green")
+            self.call_from_thread(self.append_output, f"\n\n{text}", "cyan")
+
+        except Exception as e:
+            self.call_from_thread(self.set_status, "Failed", "red")
+            self.call_from_thread(self.append_output, f"\n[red]Agent Error:[/] {e}", "red")
+    
+    @work(thread=True)
+    async def easy_agent_run(self, agent, prompt):
+
+        try:
+            # lets see what happens....
+            async for event in agent.astream_events({"messages": [{"role": "user", "content": prompt}]}):
+                if event["event"] == "on_chain_start":
+                    self.progress("Processing...", "yellow")
+
+                elif event['event'] == "on_llm_start":
+                    self.progress("Getting things up...", "cyan")        
+
+                elif event["event"] == "on_tool_start":
+                    tool_name = event["name"]
+                    self.progress(f"Calling tool: {tool_name}", "magenta")
+
+                elif event["event"] == "on_chain_end":
+                    self.progress("Preparing notes...", "green")
+                    response = event["data"]["output"]
+
+            if response:
+                result = response['messages'][-1]
+                text = result.content[-1]['text']
+                
+            self.temp_memory.append({"ai_message" : text, 'user_message' : prompt})
+            # MemoryDB.memory_checkpoint(self, self.temp_memory)
+
+            self.call_from_thread(self.set_status, "Completed", "green")
+            self.call_from_thread(self.append_output, f"\n\n{text}", "cyan")
+
+        except Exception as e:
+            self.call_from_thread(self.set_status, "Failed", "red")
+            self.call_from_thread(self.append_output, f"\n\n[red]Agent Error:[/] {e}", "red")
+
+
+    async def handle_request(self, message:str):
 
         parts = message.split(maxsplit=1)
 
@@ -379,23 +465,65 @@ class MetamorphCLI(App):
 
         agent = self.AGENT_REGISTERY.get(command)
 
-        if agent is None:
+        if command == "saveP": # list of dict in return..
+            if self.temp_memory:
+                try:
+                    async for session in get_db():
+                        db = MemoryDB(session)
+                        last_message = self.temp_memory[-1]
+                        await db.Save_Memory(last_message)
+                        self.notify("saved to database!")
+                        break
+                except Exception as e:
+                    self.notify(f"Error : {str(e)}")
+            else:
+                self.notify("No prompt yet..")
+            return
+        
+        elif command == "deleteP":
+            if self.temp_memory:
+                async for session in get_db():
+                    db = MemoryDB(session)
+                    await db.Delete_Memory()
+                    self.notify("database content deleted!")
+                    break
+            else:
+                self.notify("NO history to delete")
+            return 
+
+        elif command == "showDB":
+            pass
+
+        if command == "websearch":
+            self.agent_run(agent, prompt)
+            self.notify(
+                f"[cyan]🤖 /{command} is working...[/]"
+            )
+
+        if command == "ppt":
+            self.ppt_agent_run(agent, prompt)
+            self.notify(
+                        f"[cyan]🤖 /{command} is working...[/]"
+                    )
+
+        if parts[0].startswith("? "):
+            self.easy_agent_run(self.AGENT_REGISTERY.get("easy_agent"), prompt)
+            self.notify(
+                    f"[cyan]🤖 /easy_agent is working...[/]"
+                )
+            
+        elif agent is None:
             self.notify(
                 f"[red]Unknown agent:[/] /{command}"
             )
             return
-
+        
         if not prompt:
             self.notify(
                 f"Usage: /{command} <request>"
             )
             return
-
-        self.notify(
-            f"[cyan]🤖 /{command} is working...[/]"
-        )
-
-        self.agent_run(agent, prompt)
+        
 
 
 # ============================================================

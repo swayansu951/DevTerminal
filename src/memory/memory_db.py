@@ -1,0 +1,41 @@
+from typing import Any
+from sqlalchemy import delete
+from .sqldb import ResponseMemory
+from .database import engine, Base, startup
+from sqlalchemy.ext.asyncio import AsyncSession
+
+
+
+class MemoryDB:
+    def __init__(self, session:AsyncSession):
+        self.session = session
+        self.temp_memory_access = []
+
+    async def Save_Memory(self, message:dict[str,Any]):
+        await startup()
+
+        memory = ResponseMemory(user_message=message.get("user_message"), 
+                                ai_message=message.get("ai_message"),
+                                )
+
+        self.session.add(memory)
+
+        await self.session.commit()
+        await self.session.refresh(memory)
+
+        return memory
+
+    async def Delete_Memory(self): # kama daunai!!!!!!
+        await self.session.execute(delete(ResponseMemory))
+        await self.session.commit()
+
+    def memory_checkpoint(self, message:dict[str, Any]):
+        self.temp_memory_access.append({
+            "user_message" : message.get("user_message"),
+            "ai_message" : message.get("ai_message"),
+        })
+
+        return self.temp_memory_access
+
+    def Show_memory():
+        pass
