@@ -506,7 +506,7 @@ class MetamorphCLI(App):
                         f"[cyan]🤖 /{command} is working...[/]"
                     )
 
-        if parts[0].startswith("? "):
+        elif parts[0].startswith("?"):
             self.easy_agent_run(self.AGENT_REGISTERY.get("easy_agent"), prompt)
             self.notify(
                     f"[cyan]🤖 /easy_agent is working...[/]"
