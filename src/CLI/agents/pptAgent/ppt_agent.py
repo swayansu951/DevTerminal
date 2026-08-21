@@ -1,6 +1,6 @@
 from deepagents import create_deep_agent
 from deepagents.backends import FilesystemBackend
-from src.agent_tools.ppt_tools import sandbox, create_slide, create_image
+from src.agent_tools.ppt_tools import sandbox, create_slide, create_image, skills_path
 
 def PPT_AGENT():
     sub_agent = {
@@ -8,7 +8,7 @@ def PPT_AGENT():
         "description" : "creates powerpoint slide on the basis of the request.",
         "system_prompt" : "You are a research slide maker, make a slide basis on the skill i.e. slide-skills",
         "tools" : [create_slide, create_image],
-        "skills" : ['/skills/'],
+        "skills" : [skills_path],
     }
 
     PPT_agent = create_deep_agent(

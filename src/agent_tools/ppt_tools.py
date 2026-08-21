@@ -1,8 +1,9 @@
 import os
-from pptx import Presentation
-from langchain.tools import tool
+from pathlib import Path
 from typing import Optional
 from pptx.util import Inches
+from pptx import Presentation
+from langchain.tools import tool
 from deepagents import create_deep_agent
 from deepagents.backends import FilesystemBackend
 
@@ -11,6 +12,9 @@ os.makedirs(image_dir,exist_ok=True)
 
 sandbox = os.path.abspath("output")
 os.makedirs(sandbox,exist_ok=True)
+
+# Build path relative to the allowed output root
+skills_path = os.path.abspath("output/skills")
 
 @tool
 def create_image(content:str, title:str):
