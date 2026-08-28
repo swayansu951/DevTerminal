@@ -1,0 +1,39 @@
+[app]
+name = "METAMORPHCLI"
+version = "1.0.0"
+tagline = "AI-POWERED •  EXTENSIBLE  •  INTELLIGENT"
+
+[welcome]
+title = "👋 Welcome to MetamorphCLI!"
+description = "Your intelligent assistant on the command line."
+agents_hint = "Type /agents to see available agents."
+exit_hint = "Type /exit to quit."
+
+[workspace]
+show = true
+
+[ui]
+primary = "#00bfff"
+secondary = "#00ff9c"
+accent = "#b45cff"
+warning = "#ffd700"
+danger = "#ff4f81"
+muted = "#8b949e"
+border = "#164b63"
+background = "#05080c"
+
+[commands]
+agents = "List all available agents"
+help = "Show help information"
+clear = "Clear the terminal"
+exit = "Exit the CLI"
+
+[status]
+ready = "READY"
+branch = "main"
+
+[agents]
+websearch = "Web Search Agent"
+self_heal = "Self-Heal Agent"
+code = "Code Analysis Agent"
+ppt = "Presentation Agent"

@@ -7,3 +7,7 @@ memory.db
 .venv
 images
 skills/
+image.png
+what to do.md
+work_lists/
+.dockerignore

@@ -11,7 +11,7 @@ from ollama import Client
 # from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.tools import StructuredTool
 from pydantic import Field, BaseModel
-from ....agent_tools.websearch_tools import push, save_file, log_tool_calls, read_file
+from ...agent_tools.websearch_tools import push, save_file, log_tool_calls, read_file
 
 
 

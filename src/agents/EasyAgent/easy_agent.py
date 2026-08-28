@@ -1,6 +1,6 @@
 """A overall agent with knowledge of everything in a bird's eye view.\n Uses everything with minimal works.\n Make it only work as a sidekick shit.."""
 from langchain.agents import create_agent
-from ....agent_tools.easy_tools import text_websearch, image_websearch, video_websearch, news_websearch
+from ...agent_tools.easy_tools import text_websearch, image_websearch, video_websearch, news_websearch
 from pydantic import BaseModel
 # import pdb
 

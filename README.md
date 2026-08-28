@@ -1,4 +1,4 @@
-# MetamorphCLI
+# DevTerminal
 
 ### How to use it?
 

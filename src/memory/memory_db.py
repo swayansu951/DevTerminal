@@ -25,8 +25,14 @@ class MemoryDB:
 
         return memory
 
-    async def Delete_Memory(self): # kama daunai!!!!!!
-        await self.session.execute(delete(ResponseMemory))
+    async def Delete_Memory(self):
+        # Wrap the block in an active transaction context
+        async with self.session.begin_nested():  # Or use self.session.begin() if it's a root session
+            await self.session.execute(
+                delete(ResponseMemory),
+                execution_options={"synchronize_session": "fetch"}
+            )
+        # The nested block flushes changes natively, but call commit to finalize disk write
         await self.session.commit()
 
     def memory_checkpoint(self, message:dict[str, Any]):

@@ -4,9 +4,9 @@ import tomllib
 import asyncio
 from ..memory.database import get_db
 from ..memory.memory_db import MemoryDB
-from .agents.EasyAgent.easy_agent import easy_worker
-from .agents.pptAgent.ppt_agent import PPT_AGENT
-from .agents.websearch_agent.websearch import WebSearch_agent
+from ..agents.EasyAgent.easy_agent import easy_worker
+from ..agents.pptAgent.ppt_agent import PPT_AGENT
+from ..agents.websearch_agent.websearch import WebSearch_agent
 from textual.app import App, ComposeResult
 from textual.containers import Container, Horizontal, Vertical
 from textual.widgets import Header, Footer, Static, Input, RichLog
@@ -271,18 +271,18 @@ class MetamorphCLI(App):
     def command_panel(self):
 
         return (
-            f"[bold cyan]▣ AVAILABLE COMMANDS[/]\n\n"
+            f"[bold yellow]▣ AVAILABLE COMMANDS[/]\n\n"
 
-            f"[bold green]/agents[/]   "
+            f"[grey]/agents[/]   "
             f"[dim]│[/]   {COMMANDS['agents']}\n"
 
-            f"[bold cyan]/help[/]     "
+            f"[grey]/help[/]     "
             f"[dim]│[/]   {COMMANDS['help']}\n"
 
-            f"[bold yellow]/clear[/]    "
+            f"[grey]/clear[/]    "
             f"[dim]│[/]   {COMMANDS['clear']}\n"
 
-            f"[bold red]/exit[/]     "
+            f"[grey]/exit[/]     "
             f"[dim]│[/]   {COMMANDS['exit']}"
         )
 
