@@ -34,6 +34,5 @@ branch = "main"
 
 [agents]
 websearch = "Web Search Agent"
-self_heal = "Self-Heal Agent"
-code = "Code Analysis Agent"
+codefixer = "Code Analysis Agent"
 ppt = "Presentation Agent"

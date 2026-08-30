@@ -25,8 +25,8 @@ async def log_tool_calls(request:str, handler:str):
     return await handler(request)
 
 @tool
-def save_file(messages:str,filename:str, task:int) -> str: # we can set the task as 0/1, lets try
-    """To save a file with appropriate suffix.
+def write_save_file(messages:str,filename:str, task:int) -> str: # we can set the task as 0/1, lets try
+    """To write anything and save in a file with appropriate suffix.
         Args:
             messages : the messages to be stored.
             filename : the name of the file the message should be stored at.
@@ -48,7 +48,7 @@ def save_file(messages:str,filename:str, task:int) -> str: # we can set the task
         return f"Error {str(e)}"
 
 @tool
-def code_editor(edit_block:str, filename:str, ):
+def code_editor(edit_block:str, filename:str):
     """Applies a safe search-and-replace edit block to a specific file.
     
     The edit_block parameter MUST use the exact format:
