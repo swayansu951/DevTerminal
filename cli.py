@@ -207,6 +207,7 @@ class CliTest(App):
     def __init__(self, driver_class = None, css_path = None, watch_css = False, ansi_color = None):
         super().__init__(driver_class, css_path, watch_css, ansi_color)
         self.temp_memory = []
+        self.config = {"configurable" : {"thread_id" : "always_1"}}
 
     TITLE = APP["name"]
     BINDINGS = [
@@ -241,9 +242,12 @@ class CliTest(App):
                 yield Static(
                     "[bold #ff6b35]Welcome back![/]\n\n"
                     """ [#ff6b35]
-                "╓┼╥┼╖ ┌─┐ ┬┬ ┌─┐ ╓┼╥┼╖ ┌─┐ ┬─┐ ┌─┐ ┬ ┬"
-                "║║╟╢║ ├┤  ││ ├─┤ ║║╟╢║ │ │ ├┬┘ ├─┘ ├─┤"
-                "╨┴╨┴╨ └─┘ ┴┴ ┴ ┴ ╨┴╨┴╨ └─┘ ┴└─ ┴   ┴ ┴"
+               .---.   .----.  .       .   .----.  .        .-----  
+               :|||:   :|   :  :|     |:   :|   :  :|       :  |   :  
+               :|  :   :|---:  :|     |:   :|      :|       :  |---|  
+               :|||:   :|   :   :\   /:    :|   :  :|       :  |   :  
+               '---'   '----'    '---'     '----'  '-----'  '-----' 
+
 
                 """
                     "[dim]MetamorphCLI[/]",
@@ -512,7 +516,7 @@ class CliTest(App):
         self.user_feedback = ""
 
         try:
-            async for event in agent.astream_events({"messages": [{"role": "user", "content": prompt}]}):
+            async for event in agent.astream_events({"messages": [{"role": "user", "content": prompt}]}, config=self.config):
                 if event["event"] == "on_chain_start":
                     self.progress("Processing...", "yellow")
 

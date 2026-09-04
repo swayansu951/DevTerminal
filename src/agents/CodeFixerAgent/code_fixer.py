@@ -64,6 +64,7 @@ class CodeFixer:
                                 subagents=[fixer_agent, audit_agent], # instead of agents to interupt on its better to interupt on the tool call. 
                                 interrupt_on={"code-fixer":True}, # add whether to accept reject or edit the request by the agent
                                 backend=FilesystemBackend(working_dir),
+                                checkpointer=self.memory
                                 )
 
         return model
