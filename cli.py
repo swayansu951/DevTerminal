@@ -47,7 +47,7 @@ CSS = """
 
     #welcome-left {
         width: 40%;
-        border-right: solid #6b3f32;
+        border-left: solid #6b3f32;
         padding-right: 2;
     }
 
@@ -242,15 +242,11 @@ class CliTest(App):
                 yield Static(
                     "[bold #ff6b35]Welcome back![/]\n\n"
                     """ [#ff6b35]
-               .---.   .----.  .       .   .----.  .        .-----  
-               :|||:   :|   :  :|     |:   :|   :  :|       :  |   :  
-               :|  :   :|---:  :|     |:   :|      :|       :  |---|  
-               :|||:   :|   :   :\   /:    :|   :  :|       :  |   :  
-               '---'   '----'    '---'     '----'  '-----'  '-----' 
-
+                    █▀▄  █▀▀ █ █   ▄▀▀ █   █
+                    █▄▀  ██▄ ▀▄▀   ▀▄▄ ██▄ █
 
                 """
-                    "[dim]MetamorphCLI[/]",
+                    "[dim]-by Metamorph[/]",
                     id="welcome"
                 )
 
