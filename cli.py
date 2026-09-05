@@ -1,11 +1,16 @@
 import tomllib
-import asyncio
+import threading
+import time
+from datetime import datetime
+from langgraph.types import Command
+from uuid import uuid4
 from pathlib import Path
 from textual import work, on
 from rich.panel import Panel
 from rich.markdown import Markdown
 from textual.binding import Binding
 from src.memory.database import get_db
+from rich.markup import escape
 from src.memory.memory_db import MemoryDB
 from textual.app import App, ComposeResult
 from src.agents.pptAgent.ppt_agent import PPT_AGENT
@@ -207,7 +212,7 @@ class CliTest(App):
     def __init__(self, driver_class = None, css_path = None, watch_css = False, ansi_color = None):
         super().__init__(driver_class, css_path, watch_css, ansi_color)
         self.temp_memory = []
-        self.config = {"configurable" : {"thread_id" : "always_1"}}
+        self.config = {"configurable" : {"thread_id" : str(uuid4())}, "recursion_limit" : 75}
 
     TITLE = APP["name"]
     BINDINGS = [
@@ -408,6 +413,9 @@ class CliTest(App):
     def progress(self, message, style="yellow"):
         self.call_from_thread(self.set_status, message, style)
 
+    def progress_no_thread(self, message, style="yellow"):
+        self.set_status(message, style)
+
     def set_status(self, message: str, style: str = "yellow"):
         status = self.query_one("#status", Static)
         status.update(f"[{style}]{message}[/]")
@@ -439,32 +447,46 @@ class CliTest(App):
     @work(thread=True)
     async def agent_run(self, agent, prompt):
 
-        try:
-            # lets see what happens....
-            async for event in agent.astream_events({"messages": [{"role": "user", "content": prompt}]}):
-                if event["event"] == "on_chain_start":
-                    self.progress("Processing...", "yellow")
+        self.progress("🚀 Starting agent...", "yellow")
 
-                elif event['event'] == "on_llm_start":
-                    self.progress("Getting things up...", "cyan")        
+        wa_config = {
+            "recursion_limit" : 95,
+        }
+
+        try:
+            start = datetime.now()
+            # lets see what happens....
+            async for event in agent.astream_events({"messages": [{"role": "user", "content": prompt}]}, config = wa_config):
+
+                if event["event"] == "on_chain_start":
+                    self.progress(f"[+] Processing... ", "yellow")
+
+                elif event['event'] == "on_chat_model_start":
+                    self.progress(f"[+] Getting things up...", "yellow")        
 
                 elif event["event"] == "on_tool_start":
                     tool_name = event["name"]
-                    self.progress(f"Calling tool: {tool_name}", "magenta")
+                    self.progress(f"[+] Calling tool: {tool_name}", "magenta")
+
+                elif event["event"] == "on_tool_end":
+                    self.progress(f"[+] Finished tool use..", "green")
 
                 elif event["event"] == "on_chain_end":
-                    self.progress("Preparing notes...", "green")
-                    response = event["data"]["output"]
+                    self.progress("[+] Preparing notes...", "green")
+                    output = event.get("data", {}).get("output")
+                    if isinstance(output, dict) and "messages" in output:
+                        response = output
+
+            end = datetime.now()
 
             if response:
                 result = response['messages'][-1]
                 text = result.content[-1]['text']
-
-            self.temp_memory.append({"ai_message" : text, 'user_message' : prompt})
+            self.temp_memory.append({"ai_message" : f"Took total time: {end-start}\n{text}", 'user_message' : prompt})
             # MemoryDB.memory_checkpoint(self, self.temp_memory)
 
             self.call_from_thread(self.set_status, "Completed", "green")
-            self.call_from_thread(self.append_output, f"\n\n{text}", "white")
+            self.call_from_thread(self.append_output, f"\n\nTook total time: {end-start}\n{text}", "white")
 
         except Exception as e:
             self.call_from_thread(self.set_status, "Failed", "red")
@@ -473,23 +495,37 @@ class CliTest(App):
     @work(thread=True)
     async def ppt_agent_run(self, agent, prompt):
 
-        try:
-            # lets see what happens....
-            async for event in agent.astream_events({"messages": [{"role": "user", "content": prompt}]}):
-                if event["event"] == "on_chain_start":
-                    self.progress("Processing...", "yellow")
+        self.progress("🚀 Starting agent...", "yellow")
 
-                elif event['event'] == "on_llm_start":
-                    self.progress("Getting things up...", "cyan")        
+        pa_config = {
+            "recursion_limit" : 95,
+        }
+
+        try:
+            start = datetime.now()
+            # lets see what happens....
+            async for event in agent.astream_events({"messages": [{"role": "user", "content": prompt}]}, config=pa_config):
+  
+                if event["event"] == "on_chain_start":
+                    self.progress(f"[+] Processing... ", "yellow")
+
+                elif event['event'] == "on_chat_model_start":
+                    self.progress(f"[+] Getting things up...", "cyan")        
 
                 elif event["event"] == "on_tool_start":
                     tool_name = event["name"]
-                    self.progress(f"Calling tool: {tool_name}", "magenta")
+                    self.progress(f"[+] Calling tool: {tool_name}", "magenta")
+
+                elif event["event"] == "on_tool_end":
+                    self.progress(f"[+] Finished tool use..", "green")
 
                 elif event["event"] == "on_chain_end":
-                    self.progress("Preparing notes...", "green")
-                    response = event["data"]["output"]
+                    self.progress("[+] Preparing notes...", "green")
+                    output = event.get("data", {}).get("output")
+                    if isinstance(output, dict) and "messages" in output:
+                        response = output
 
+            end = datetime.now()
             if response:
                 result = response['messages'][-1]
                 text = result.content[-1]['text']
@@ -498,7 +534,7 @@ class CliTest(App):
             # MemoryDB.memory_checkpoint(self, self.temp_memory)
 
             self.call_from_thread(self.set_status, "Completed", "green")
-            self.call_from_thread(self.append_output, f"\n\n{text}", "white")
+            self.call_from_thread(self.append_output, f"\n\nTook total time: {end-start}\n{text}", "white")
 
         except Exception as e:
             self.call_from_thread(self.set_status, "Failed", "red")
@@ -507,110 +543,196 @@ class CliTest(App):
     @work(thread=True)
     async def codefixer_agent(self, agent, prompt):
 
-        self.user_decision = asyncio.Event()
+        self.user_decision = threading.Event()
         self.approval_result = None
         self.user_feedback = ""
+        response = None
 
+        self.progress_no_thread("[+] Starting agent...", "cyan")
+        time.sleep(1.4)
+        
         try:
-            async for event in agent.astream_events({"messages": [{"role": "user", "content": prompt}]}, config=self.config):
-                if event["event"] == "on_chain_start":
-                    self.progress("Processing...", "yellow")
+            self.progress_no_thread("[+] Processing...", "yellow")
+            
+            start = datetime.now()
+            results = await agent.ainvoke({"messages": [{"role": "user", "content": prompt}]}, config=self.config)
 
-                elif event['event'] == "on_llm_start":
-                    self.progress("Getting things up...", "cyan")        
+            while True:
 
-                elif event["event"] == "on_tool_start":
-                    tool_name = event["name"]
-                    self.progress(f"Calling tool: {tool_name}", "magenta")
+                interrupts = getattr(results, "interrupts", None)
+                if not interrupts:
+                    if isinstance(results, dict):
+                        interrupts = results.get("__interrupt__")
 
-                elif event["event"] == "on_chain_end":
-                    self.progress("Preparing notes...", "green")
-                    response = event["data"]["output"]
-        # [+] Testing..
-            if response:
-                result = response['messages'][-1]
-                text = result.content[-1]['text']
-                # here i added human in the loop [ testing ]
-                self.call_from_thread(self.set_status, "Awaited for Human Approval..", "yellow")
+                if not interrupts:
+                    self.call_from_thread(self.progress_no_thread, "Error on interrupts", "red")
+                    break
 
-                self.progress("Waiting for approval..", "white")
-                # as its a worker thread it should be the call from thread to manipulate the ui..
-                self.call_from_thread(
-                    self.show_proposed_changes_in_ui,
-                    text
-                )
-                await self.user_decision.wait()
+                # HUman in the loop here..
+                # get the interrupt payload
+                interrupt = interrupts[0]
+
+                if hasattr(interrupt, "value"):
+                    interrupt_value = interrupt.value
+
+                else:
+                    interrupt_value = interrupt
+
+                # action required
+                action_request = interrupt_value.get("action_requests", [])
+
+                if not action_request:
+                    self.call_from_thread(self.progress_no_thread, "[-] Error on action request", "red")
+
+                action = action_request[0]
+
+                tool_name = action.get("name", action.get("action", "unknown"))
+                tool_args = action.get("args", {})
+
+                self.progress_no_thread(f"[+] Tool call.. {tool_name}", "green")
+                # ui friendly text...str()
+                ui_text = str(tool_args)
+                self.call_from_thread(self.show_proposed_changes_in_ui, ui_text)
+                self.call_from_thread(self.set_status, "[?] Awaited for Human Approval..", "yellow")
+
+                self.user_decision.clear()
+                self.user_decision.wait()
+
+                if self.approval_result == "accept":
+                    self.progress_no_thread("[+] Accepted by the user..", "green")
+                    decision = {
+                        "type" : "approve",
+                    }
 
                 if self.approval_result == "reject":
-                    self.call_from_thread(self.set_status, "Rejected", "red")
-                    self.call_from_thread(self.append_output, f"\n[red]Changes Rejected by User.[/]\nFeedback: {self.user_feedback}", "red")
-                    
-                    # recursively fix or exit early. 
-                    # to automatically try fixing it with the feedback
-                    return await self.codefixer_agent(agent, f"{prompt}\n\nUser rejected previous attempt because: {self.user_feedback}")
-                    # return 
+                    self.progress_no_thread("[-] Rejected by the user..", "green")
+                    decision = {
+                        "type" : "reject",
+                        "message" : self.user_feedback or "Rejected by the user"
+                    }
 
-            self.call_from_thread(self.append_output, "\n[green]Changes Approved![/]", "green")
-  
-            self.temp_memory.append({"ai_message" : text, 'user_message' : prompt})
+                # Reume the human in the loop here..
+                results = await agent.ainvoke(Command(resume={
+                                            "decisions" : [decision]
+                                        }), 
+                                        config = self.config
+                                        ) 
+
+                self.progress_no_thread("[+] Text gathering...", 'yellow')
+
+                message = None
+                if hasattr(results, "value"):
+                    results = results.value
+                if isinstance(results, dict) and "messages" in results:
+                    message = results["messages"]
+
+                elif hasattr(results, "messages"):
+                    message = results.messages
+
+                elif not message:
+                    self.call_from_thread(self.set_status, "Error during compiling message from HIIL", "red")
+
+                final_message = message[-1]
+                if isinstance(final_message, dict):
+                    content = final_message.get("content", "")
+                else:
+                    content = final_message.content
+
+            # [+] Testing..
+            if not content:
+                self.set_status("[-] Failed to get content", 'red')
+                return 
+
+            if isinstance(content, list):
+                text = "\n".join(
+                    block.get("text", "")
+                    for block in content
+                    if isinstance(block, dict) and block.get("text")
+                )
+            else:
+                text = str(content)
+
+            self.progress_no_thread("[+] Preparing food now...", 'white')
+            end = datetime.now()
+
+            self.temp_memory.append({"ai_message" : text , "user_message" : prompt})
+
             # MemoryDB.memory_checkpoint(self, self.temp_memory)
 
             self.call_from_thread(self.set_status, "Completed", "green")
-            self.call_from_thread(self.append_output, f"\n\n{text}", "white")
+            self.call_from_thread(self.append_output, f"\n\nTook total time: {end-start}\n{text}", "white")
 
         except Exception as e:
             self.call_from_thread(self.set_status, "Failed", "red")
-            self.call_from_thread(self.append_output, f"\n[red]Agent Error:[/] {e}", "red")
+            self.call_from_thread(self.append_output, f"\n[-] Agent Error: {e}", "red")
 
     def show_proposed_changes_in_ui(self, code_text: str) -> None:
-        """Populates code text and reveals the horizontal bar."""
-        # 1. Update the code text inside the box
-        preview = self.query_one("#code_preview_area", TextArea)
+
+        preview = self.query_one(
+            "#code_preview_area",
+            TextArea
+        )
+
         preview.load_text(code_text)
-        
-        # 2. Reveal the entire horizontal container row
+
         approval_row = self.query_one("#approval_box")
+
         approval_row.styles.display = "block"
 
     # code fixer buttons...
     @on(Button.Pressed, "#btn_accept")
     def handle_accept(self) -> None:
+
         if hasattr(self, "user_decision"):
+
             self.approval_result = "accept"
+
+            self.query_one("#approval_box").styles.display = "none"
+
             self.user_decision.set()
-            
-            # Hide the box immediately after selection
-            box = self.query_one("#approval_box").styles.display = "none"
-  
+    
     @on(Button.Pressed, "#btn_reject")
     def handle_reject(self) -> None:
+
         if hasattr(self, "user_decision"):
+
             self.approval_result = "reject"
-            self.user_decision.set()
-            
-            # Hide the box immediately after selection
+
             self.query_one("#approval_box").styles.display = "none"
+
+            self.user_decision.set()
 
     @work(thread=True)
     async def easy_agent_run(self, agent, prompt):
 
+        self.progress("[+] Starting agent...", "yellow")
+
         try:
+            start = datetime.now()
+
             # lets see what happens....
             async for event in agent.astream_events({"messages": [{"role": "user", "content": prompt}]}):
-                if event["event"] == "on_chain_start":
-                    self.progress("Processing...", "yellow")
 
-                elif event['event'] == "on_llm_start":
-                    self.progress("Getting things up...", "cyan")        
+                if event["event"] == "on_chain_start":
+                    self.progress(f"[+] Processing... ", "yellow")
+
+                elif event['event'] == "on_chat_model_start":
+                    self.progress(f"[+] Getting things up...", "cyan")        
 
                 elif event["event"] == "on_tool_start":
                     tool_name = event["name"]
-                    self.progress(f"Calling tool: {tool_name}", "magenta")
+                    self.progress(f"[+] Calling tool: {tool_name}", "magenta")
+
+                elif event["event"] == "on_tool_end":
+                    self.progress(f"[+] Finished tool use..", "green")
 
                 elif event["event"] == "on_chain_end":
-                    self.progress("Preparing notes...", "green")
-                    response = event["data"]["output"]
+                    self.progress("[+] Preparing notes...", "green")
+                    output = event.get("data", {}).get("output")
+                    if isinstance(output, dict) and "messages" in output:
+                        response = output
 
+            end = datetime.now()
             if response:
                 result = response['messages'][-1]
                 text = result.content[-1]['text']
@@ -619,7 +741,7 @@ class CliTest(App):
             # MemoryDB.memory_checkpoint(self, self.temp_memory)
 
             self.call_from_thread(self.set_status, "Completed", "green")
-            self.call_from_thread(self.append_output, f"\n\n{text}", "cyan")
+            self.call_from_thread(self.append_output, f"\n\nTook total time: {end-start}\n{text}", "cyan")
 
         except Exception as e:
             self.call_from_thread(self.set_status, "Failed", "red")

@@ -1,14 +1,15 @@
 import os
 # import asyncio
+from dotenv import load_dotenv
 from ollama import Client
 from pydantic import Field, BaseModel
 from deepagents import create_deep_agent
 from langchain_core.tools import StructuredTool
 from langgraph.checkpoint.memory import MemorySaver
 from deepagents.backends import FilesystemBackend
-from ...agent_tools.websearch_tools import push
 from ...agent_tools.CodeFixer_tools import write_save_file, read_sandbox_file, code_editor
 
+load_dotenv()
 
 print("model provider is one : gemini\n provide the gemini api key only.")
     
@@ -25,6 +26,7 @@ class WebSearchInput(BaseModel):
 class CodeFixer:
     def __init__(self):
         self.memory = MemorySaver()
+        self.gemini_model = os.getenv("gemini_model")
 
     def CodeFixer_agent(self):
         
@@ -55,14 +57,18 @@ class CodeFixer:
             # "response_format" : "..todo.."
         }
     
-        model = create_deep_agent(model="google_genai:gemini-3.5-flash-lite",
-                                tools=[web_search_tool, push, write_save_file, read_sandbox_file],
-                                system_prompt=f"""You are a web search assistant professional.\n 
-                                        Your role is to make a dedicated web search result with proper insights and APPROPRIATE SITATION which will be sent to a assosiate professer for review.\n 
-                                        You have provided with the search query.
-                                        Use the write_save_file if user told to save the response/search only.""",
+        model = create_deep_agent(model=self.gemini_model,
+                                tools=[web_search_tool, write_save_file, read_sandbox_file],
+                                system_prompt=f"""You are the main CodeFixer orchestrator.
+                                                Your responsibilities are:
+                                                1. Understand the user's coding issue.
+                                                2. Inspect relevant files before proposing changes.
+                                                3. Delegate code diagnosis to the audit-code subagent when needed.
+                                                4. Delegate implementation to the code-fixer subagent.
+                                                5. Use tools only when necessary.
+                                                6. Return a clear final explanation of the diagnosis and proposed changes.""",
                                 subagents=[fixer_agent, audit_agent], # instead of agents to interupt on its better to interupt on the tool call. 
-                                interrupt_on={"code-fixer":True}, # add whether to accept reject or edit the request by the agent
+                                interrupt_on={"code_editor":True}, # add whether to accept reject or edit the request by the agent
                                 backend=FilesystemBackend(working_dir),
                                 checkpointer=self.memory
                                 )

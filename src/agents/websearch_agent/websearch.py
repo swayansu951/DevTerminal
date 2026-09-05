@@ -4,6 +4,7 @@ import os
 # from typing import Any, Optional, Dict
 # from deepagents import create_deep_agent
 from langchain.agents import create_agent
+from dotenv import load_dotenv
 # from langchain_core.messages import AIMessage
 from ollama import Client
 # from langchain_ollama import ChatOllama
@@ -13,7 +14,7 @@ from langchain_core.tools import StructuredTool
 from pydantic import Field, BaseModel
 from ...agent_tools.websearch_tools import push, save_file, log_tool_calls, read_file
 
-
+load_dotenv()
 
 print("model provider is one : gemini\n provide the gemini api key only.")
     
@@ -21,7 +22,7 @@ ollama_api_key = os.getenv("OLLAMA_API_KEY")
 
 gemini_api_key = os.getenv("GEMINI_API_KEY")
 
-
+gemini_model = os.getenv("gemini_model")
 
 class WebSearchState(BaseModel):
     search_result : str = Field(description="Search result according to the query.")
@@ -44,8 +45,8 @@ def WebSearch_agent():
         args_schema=WebSearchInput
     )
    
-    model = create_agent(model="google_genai:gemini-3.5-flash-lite",
-                        tools=[web_search_tool, push, save_file, read_file],
+    model = create_agent(model=gemini_model,
+                        tools=[web_search_tool, save_file, read_file],
                         system_prompt=f"""You are a web search assistant professional.\n 
                                 Your role is to make a dedicated web search result with proper insights and APPROPRIATE SITATION which will be sent to a assosiate professer for review.\n 
                                 You have provided with the search query.
