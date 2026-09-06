@@ -1,10 +1,10 @@
 import os
 import requests
+from PIL import Image
 from pathlib import Path
 from dotenv import load_dotenv
 from langchain.tools import tool
 from langchain.agents.middleware import wrap_tool_call
-from pathlib import Path
 
 load_dotenv()
 
@@ -51,6 +51,8 @@ def read_file(filename:str) -> str:
     target_1 = dir_1/filename # go to the file 
     target_2 = dir_2/filename
 
+    exc = os.path.splitext(filename)[1].lower()
+
     try:
         if target_1.is_file(): # if file present then use that
             target_file = target_1
@@ -61,9 +63,14 @@ def read_file(filename:str) -> str:
         else:
             return "Sorry.. No Such file exists."
 
+        if exc in (".jpeg", ".img", ".webp", ".jpg", ".png"):
+            image = Image.open(target_file)
+            return image
+        
         with open(target_file, 'r', encoding="utf-8") as f:
             content = f.read()
             return f"The content in the file : {content}"
+        
     except Exception as e:
         return f"Error {str(e)}"
 

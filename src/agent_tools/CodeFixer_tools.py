@@ -4,6 +4,7 @@ from dotenv import load_dotenv
 from langchain.tools import tool
 from langchain.agents.middleware import wrap_tool_call
 from pathlib import Path
+from PIL import Image
 
 load_dotenv()
 
@@ -109,7 +110,10 @@ def read_sandbox_file(filename:str) -> str:
     target_1 = dir_1/filename # go to the file 
     target_2 = dir_2/filename
 
+    exc = os.path.splitext(filename)[1].lower() # catch the prefix used 
+
     try:
+
         if target_1.is_file(): # if file present then use that
             target_file = target_1
 
@@ -119,8 +123,14 @@ def read_sandbox_file(filename:str) -> str:
         else:
             return "Sorry.. No Such file exists."
 
+        # if a image then use this else normal text open
+        if exc in (".jpeg", ".img", ".webp", ".jpg", ".png"):
+            image = Image.open(target_file)
+            return image
+
         with open(target_file, 'r', encoding="utf-8") as f:
             content = f.read()
             return f"The content in the file : {content}"
+        
     except Exception as e:
         return f"Error {str(e)}"

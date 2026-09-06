@@ -2,6 +2,7 @@ import os
 from dotenv import load_dotenv
 from deepagents import create_deep_agent
 from deepagents.backends import FilesystemBackend
+from src.agent_tools.websearch_tools import read_file
 from src.agent_tools.ppt_tools import sandbox, create_slide, create_image, skills_path
 
 load_dotenv()
@@ -19,7 +20,7 @@ def PPT_AGENT():
         "name" : "slide-maker",
         "description" : "creates powerpoint slide on the basis of the request.",
         "system_prompt" : "You are a research slide maker, make a slide basis on the skill i.e. slide-skills",
-        "tools" : [create_slide, create_image],
+        "tools" : [create_slide, create_image, read_file],
         "skills" : [skills_path],
     }
 

@@ -604,7 +604,7 @@ class CliTest(App):
                         "type" : "approve",
                     }
 
-                if self.approval_result == "reject":
+                elif self.approval_result == "reject":
                     self.progress_no_thread("[-] Rejected by the user..", "green")
                     decision = {
                         "type" : "reject",
@@ -620,23 +620,23 @@ class CliTest(App):
 
                 self.progress_no_thread("[+] Text gathering...", 'yellow')
 
-                message = None
-                if hasattr(results, "value"):
-                    results = results.value
-                if isinstance(results, dict) and "messages" in results:
-                    message = results["messages"]
+            message = None
+            if hasattr(results, "value"):
+                results = results.value
+            if isinstance(results, dict) and "messages" in results:
+                message = results["messages"]
 
-                elif hasattr(results, "messages"):
-                    message = results.messages
+            elif hasattr(results, "messages"):
+                message = results.messages
 
-                elif not message:
-                    self.call_from_thread(self.set_status, "Error during compiling message from HIIL", "red")
+            elif not message:
+                self.call_from_thread(self.set_status, "Error during compiling message from HIIL", "red")
 
-                final_message = message[-1]
-                if isinstance(final_message, dict):
-                    content = final_message.get("content", "")
-                else:
-                    content = final_message.content
+            final_message = message[-1]
+            if isinstance(final_message, dict):
+                content = final_message.get("content", "")
+            else:
+                content = final_message.content
 
             # [+] Testing..
             if not content:
