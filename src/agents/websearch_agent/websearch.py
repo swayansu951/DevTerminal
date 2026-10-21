@@ -1,18 +1,10 @@
 import os
-# import asyncio
-# from api import api_keys
-# from typing import Any, Optional, Dict
-# from deepagents import create_deep_agent
 from langchain.agents import create_agent
 from dotenv import load_dotenv
-# from langchain_core.messages import AIMessage
 from ollama import Client
-# from langchain_ollama import ChatOllama
-# from langchain.agents.middleware import AgentMiddleware
-# from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.tools import StructuredTool
 from pydantic import Field, BaseModel
-from ...agent_tools.websearch_tools import push, save_file, log_tool_calls, read_file
+from ...agent_tools.websearch_tools import push, save_file, log_tool_calls, read_file, read_doc
 
 load_dotenv()
 
@@ -32,7 +24,6 @@ class WebSearchState(BaseModel):
 class WebSearchInput(BaseModel):
     query: str = Field(description="The search query to look up on the web.")
 
-
 def WebSearch_agent():
 
     ollama_client = Client(host="http://localhost:11434",
@@ -46,12 +37,14 @@ def WebSearch_agent():
     )
    
     model = create_agent(model=gemini_model,
-                        tools=[web_search_tool, save_file, read_file],
+                        tools=[web_search_tool, save_file, read_file, read_doc],
                         system_prompt=f"""You are a web search assistant professional.\n 
                                 Your role is to make a dedicated web search result with proper insights and APPROPRIATE SITATION which will be sent to a assosiate professer for review.\n 
                                 You have provided with the search query.
+                                ONLY PERFORM TASK USING SPECIFIED TOOLS.
                                 Use the save_file if user told to save the response/search only.""",
                         )
 
     return model
+
     

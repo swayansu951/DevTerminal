@@ -1,4 +1,5 @@
 import os, re
+import pymupdf
 from pathlib import Path
 from dotenv import load_dotenv
 from langchain.tools import tool
@@ -134,3 +135,32 @@ def read_sandbox_file(filename:str) -> str:
         
     except Exception as e:
         return f"Error {str(e)}"
+
+
+@tool
+def read_doc(filename:str) -> str:
+    """Read a PDF and get the context"""
+    
+    dir_1 = Path(file_dir).resolve() # resolve the path defined
+    dir_2 = Path(read_file_dir).resolve()
+
+    target_1 = dir_1/filename # go to the file 
+    target_2 = dir_2/filename
+
+    try:
+        if target_1.is_file(): # if file present then use that
+            target_file = target_1
+
+        elif target_2.is_file():
+            target_file = target_2
+
+        with pymupdf.open(target_file) as book:
+            context = ""
+
+            for pages in book:
+                context += pages.get_text()
+
+        return context
+
+    except Exception as e:
+        return str(e)

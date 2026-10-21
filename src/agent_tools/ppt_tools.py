@@ -1,4 +1,5 @@
 import os
+import pymupdf
 from pathlib import Path
 from typing import Optional
 from pptx.util import Inches
@@ -12,6 +13,9 @@ os.makedirs(image_dir,exist_ok=True)
 
 sandbox = os.path.abspath("output")
 os.makedirs(sandbox,exist_ok=True)
+
+input_dir = os.path.abspath("input")
+os.makedirs(input_dir, exist_ok=True)
 
 # Build path relative to the allowed output root
 skills_path = os.path.abspath("output/skills")
@@ -144,4 +148,29 @@ def create_slide(
 
     return f"PowerPoint created successfully: {os.path.abspath(filename)}"
 
+
+@tool
+def read_doc(filename:str) -> str:
+    """Read a PDF and get the context"""
+    # go to the file 
+    target_1 = input_dir/filename
+
+    try:
+        if target_1.is_file(): # if file present then use that
+            target_file = target_1
+
+        else:
+            return "[-] Error: no such file or directory"
+
+        with pymupdf.open(target_file) as book:
+            context = ""
+
+            for pages in book:
+                context += pages.get_text()
+
+        return context
+
+    except Exception as e:
+        return str(e)
+    
 tools = [create_image, create_slide]

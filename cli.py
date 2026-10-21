@@ -212,7 +212,8 @@ class CliTest(App):
     def __init__(self, driver_class = None, css_path = None, watch_css = False, ansi_color = None):
         super().__init__(driver_class, css_path, watch_css, ansi_color)
         self.temp_memory = []
-        self.config = {"configurable" : {"thread_id" : str(uuid4())}, "recursion_limit" : 75}
+        self.id = f"cli_{uuid4()}"
+        self.config = {"configurable" : {"thread_id" : self.id}, "recursion_limit" : 75}
 
     TITLE = APP["name"]
     BINDINGS = [
@@ -240,6 +241,9 @@ class CliTest(App):
         # HEADER / WELCOME
         # ========================================================
 
+        # the CLI is divided into 2 parts horizontal and vertical.
+        # so we will divide the horizontal line with 3 separate part, left, middle and right part.
+        # in the 1st left part we will add the welcome and logo and in the middle some basic info and key start with commands and in the right most part we have the help commands or can add any other info too. 
         with Horizontal(id="welcome-panel"):
 
             with Vertical(id="welcome-left"):
@@ -750,13 +754,36 @@ class CliTest(App):
 
     async def handle_request(self, message:str):
 
+        if not message:
+            return "Error: no command provided"
+        
         parts = message.split(maxsplit=1)
 
-        command = parts[0][1:]
+        token = parts[0]
         prompt = parts[1] if len(parts) > 1 else ""
 
-        agent = self.AGENT_REGISTERY.get(command)
+        # handles if there is any use of specific agents or not if not then show error (in future add command line pormpts to run)
+        # if used '?' then use the easy agent to perform the basic task like websearch (later add read functions only no write)
+        if token.startswith("?"):
+            easy_agent = self.AGENT_REGISTERY.get("easy_agent")
+            if token != "?":
+                # If there's extra text attached to ?, e.g. "? query" or "?query"
+                extra = token[1:].strip()
+                if extra:
+                    prompt = f"{extra} {prompt}".strip()
+            self.easy_agent_run(easy_agent, prompt)
+            self.notify("[yellow]🤖 /easy_agent is working...[/]")
+            return
 
+        # catch if any unknown prefix is used..
+        if not token.startswith("/"):
+            self.notify(f"[red]Malformed input:[/] {message}. Commands must start with / or ?")
+            return
+
+        command = token[1:]
+
+        # command to the specific thing according to the prefix used 
+        # all the agents are must start with '/' and after initializing the agent we must add input/prompt else catches error..
         if command == "saveP": # list of dict in return..
             if self.temp_memory:
                 try:
@@ -786,6 +813,16 @@ class CliTest(App):
         elif command == "showDB":
             pass
 
+        agent = self.AGENT_REGISTERY.get(command)
+
+        if agent is None:
+            self.notify(f"[red]Unknown agent/command:[/] /{command}")
+            return
+        
+        if not prompt and command in ["websearch", "codefixer", "ppt"]:
+            self.notify(f"Usage: /{command} <request>")
+            return
+        
         if command == "websearch":
             self.agent_run(agent, prompt)
             self.notify(
@@ -803,11 +840,11 @@ class CliTest(App):
                         f"[yellow]🤖 /{command} is working...[/]"
                     )
 
-        elif parts[0].startswith("?"):
-            self.easy_agent_run(self.AGENT_REGISTERY.get("easy_agent"), prompt)
-            self.notify(
-                    f"[yellow]🤖 /easy_agent is working...[/]"
-                )
+        # elif parts[0].startswith("?"):
+        #     self.easy_agent_run(self.AGENT_REGISTERY.get("easy_agent"), prompt)
+        #     self.notify(
+        #             f"[yellow]🤖 /easy_agent is working...[/]"
+        #         )
             
         elif agent is None:
             self.notify(
