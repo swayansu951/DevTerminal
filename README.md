@@ -1,32 +1,10 @@
 # DevTerminal
 
-<div align="center">
-
-  <!-- Animated Typing Header -->
-  <a href="https://git.io">
-    <img src="https://demolab.com." alt="Typing SVG" />
-  </a>
-
-  <p><b>A sleek command-line workspace built with Go, Python, and SQL.</b></p>
-
-  <!-- Tech Stack Row -->
-  <p>
-    <img src="https://shields.io" alt="Go" />
-    <img src="https://shields.io" alt="Python" />
-    <img src="https://shields.io" alt="SQL" />
-    <img src="https://shields.io" alt="CLI" />
-    <img src="https://shields.io" alt="Terminal" />
-  </p>
-
-  <!-- Repo Stats Row (Consistent Style & Custom Colors) -->
-  <p>
-    <img src="https://shields.io" alt="GitHub Stars" />
-    <img src="https://shields.io" alt="Last Commit" />
-    <img src="https://shields.io" alt="License" />
-  </p>
-
-</div>
-
+[![Go](https://shields.io)](https://go.dev)
+[![Python](https://shields.io)](https://python.org)
+[![SQL](https://shields.io)](https://postgresql.org)
+[![CLI](https://shields.io)](#)
+[![Terminal](https://shields.io)](#)
 
 ### How to use it?
 
