@@ -1,17 +1,15 @@
 # DevTerminal
 
-![Go](https://shields.io)
-![Python](https://shields.io)
+![Go](https://img.shields.io/badge/Go-00ADD8?style=for-the-badge&logo=go&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3670A0?style=for-the-badge&logo=python&logoColor=ffdd54)
 
 ![CLI](https://shields.io)
 ![Terminal](https://shields.io)
 
-![SQL](https://shields.io)
-![PostgreSQL](https://shields.io)
-![SQLite](https://shields.io)
+![SQL](https://img.shields.io/badge/SQL-336791?style=for-the-badge&logo=postgresql&logoColor=white)
 
-![GitHub Stars](https://shields.io)
-![Last Commit](https://shields.io)
+![GitHub Stars](https://img.shields.io/github/stars/USER/REPO)
+![GitHub Last Commit](https://img.shields.io/github/last-commit/USER/REPO)
 
 ### How to use it?
 
@@ -96,4 +94,4 @@ go get -u github.com/<example-librarie>/<and_so_on>
 ```
 
 ### LICENSE
-- see the license above [![License](https://shields.io)](./LICENSE)
+- see the license above [![License](https://shields.io)](.LICENSE)
