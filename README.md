@@ -1,6 +1,6 @@
 # DevTerminal
 
-![Go](https://img.shields.io/badge/GO-13.x-green)
+![Go](https://img.shields.io/badge/GO-1.27.x-green)
 ![Pyton](https://img.shields.io/badge/PYTHON-13.x-green)
 ![SQL](https://img.shields.io/badge/SQL-17.x-green)
 ![CLI](https://img.shields.io/badge)
