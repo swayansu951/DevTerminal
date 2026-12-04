@@ -1,15 +1,32 @@
 # DevTerminal
 
-![Go](https://img.shields.io/badge/Go-00ADD8?style=for-the-badge&logo=go&logoColor=white)
-![Python](https://img.shields.io/badge/Python-3670A0?style=for-the-badge&logo=python&logoColor=ffdd54)
+<div align="center">
 
-![CLI](https://shields.io)
-![Terminal](https://shields.io)
+  <!-- Animated Typing Header -->
+  <a href="https://git.io">
+    <img src="https://demolab.com." alt="Typing SVG" />
+  </a>
 
-![SQL](https://img.shields.io/badge/SQL-336791?style=for-the-badge&logo=postgresql&logoColor=white)
+  <p><b>A sleek command-line workspace built with Go, Python, and SQL.</b></p>
 
-![GitHub Stars](https://img.shields.io/github/stars/USER/REPO)
-![GitHub Last Commit](https://img.shields.io/github/last-commit/USER/REPO)
+  <!-- Tech Stack Row -->
+  <p>
+    <img src="https://shields.io" alt="Go" />
+    <img src="https://shields.io" alt="Python" />
+    <img src="https://shields.io" alt="SQL" />
+    <img src="https://shields.io" alt="CLI" />
+    <img src="https://shields.io" alt="Terminal" />
+  </p>
+
+  <!-- Repo Stats Row (Consistent Style & Custom Colors) -->
+  <p>
+    <img src="https://shields.io" alt="GitHub Stars" />
+    <img src="https://shields.io" alt="Last Commit" />
+    <img src="https://shields.io" alt="License" />
+  </p>
+
+</div>
+
 
 ### How to use it?
 
