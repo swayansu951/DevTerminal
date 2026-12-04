@@ -1,10 +1,10 @@
 # DevTerminal
 
-![Go](https://badgen.net)
-![Python](https://badgen.net)
-![SQL](https://badgen.net)
-![CLI](https://badgen.net)
-![Terminal](https://badgen.net)
+![Go](https://img.shields.io/badge/GO-13.x-green)
+![Pyton](https://img.shields.io/badge/PYTHON-13.x-green)
+![SQL](https://img.shields.io/badge/SQL-17.x-green)
+![CLI](https://img.shields.io/badge)
+![Terminal](https://img.shields.io/badge)
 
 ### How to use it?
 
