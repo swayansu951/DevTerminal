@@ -12,6 +12,7 @@
 
 ![GitHub Stars](https://shields.io)
 ![Last Commit](https://shields.io)
+
 ### How to use it?
 
 - For normal day to day task, queries use '? ' with a space for more convinient manner.
